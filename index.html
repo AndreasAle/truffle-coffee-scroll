@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truffle Coffee — Make Time Taste Better</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --cream:#efe6d7; --ink:#2a1b12; --serif:'Fraunces',Georgia,serif; --pad:clamp(20px,3.6vw,56px); }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--cream); color:var(--ink); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; text-decoration:none; }
+  #gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  html, body { height:100%; overflow:hidden; overscroll-behavior:none; touch-action:pinch-zoom; }
+
+  header { position:fixed; inset:0 0 auto 0; z-index:5; display:flex; align-items:center; gap:46px; padding:22px var(--pad); font-size:12px; letter-spacing:.04em; }
+  header::before { content:''; position:absolute; inset:0 0 -30px 0; z-index:-1; background:linear-gradient(#f1e9dbe6,#f1e9db00); opacity:var(--veil,0); }
+  nav { display:flex; gap:30px; }
+  .logo { font:700 22px/.82 var(--serif); letter-spacing:-.045em; text-align:center; font-variant-ligatures:none; }
+  .right { margin-left:auto; display:flex; align-items:center; gap:28px; }
+  .u { position:relative; padding:4px 0; }
+  .u::after { content:''; position:absolute; left:0; right:0; bottom:0; height:1px; background:currentColor; transform:scaleX(0); transform-origin:right; transition:transform .45s cubic-bezier(.7,0,.2,1); }
+  .u:hover::after { transform:scaleX(1); transform-origin:left; }
+  .btn { display:inline-flex; align-items:center; gap:14px; background:var(--ink); color:#f4ecdf; padding:13px 22px; border-radius:2px; font-size:12px; letter-spacing:.06em; transition:gap .35s, background .35s; }
+  .btn:hover { gap:22px; background:#4a2f1d; }
+
+  .layer { position:fixed; inset:0; z-index:2; pointer-events:none; visibility:hidden; }
+  .layer a { pointer-events:auto; }
+  .abs { position:absolute; will-change:transform; }
+
+  h2 { font:600 clamp(52px,7.6vw,140px)/.86 var(--serif); letter-spacing:-.045em; }
+  h2 em { font-weight:400; letter-spacing:-.03em; }
+  .line { display:block; overflow:hidden; padding:0 .08em .06em 0; margin-bottom:-.06em; }
+  .line > span { display:block; transform:translateY(112%) rotate(3deg); transform-origin:left top; transition:transform 1.15s cubic-bezier(.16,1,.3,1); }
+  .line:nth-child(2) > span { transition-delay:.08s; }
+  .line:nth-child(3) > span { transition-delay:.16s; }
+  .line:nth-child(4) > span { transition-delay:.24s; }
+  .fade { opacity:0; transform:translateY(18px); transition:opacity .9s .35s, transform 1.1s .35s cubic-bezier(.16,1,.3,1); }
+  .in .line > span, .in .fade { transform:none; opacity:1; }
+  p { font-size:clamp(13px,.98vw,15px); line-height:1.75; max-width:34ch; color:#5b4738; }
+  h3 { font:400 clamp(22px,2vw,34px)/1.15 var(--serif); letter-spacing:-.015em; margin-bottom:14px; }
+  .meta { display:grid; grid-template-columns:auto auto; gap:0 28px; font-size:12px; border-top:1px solid #2a1b1233; margin:24px 0; }
+  .meta dt, .meta dd { padding:10px 0; border-bottom:1px solid #2a1b1233; }
+  .meta dt { color:#8a7362; }
+
+  /* keterangan bergaris pada foto latte */
+  .note { position:absolute; display:flex; align-items:center; gap:12px; font:italic 400 clamp(13px,1.15vw,18px) var(--serif); white-space:nowrap; }
+  .note b { font-style:normal; font-weight:400; background:#f4ecdf; padding:7px 12px 8px; box-shadow:0 8px 24px #3b200c26; }
+  .note i { width:clamp(36px,6vw,100px); height:1px; background:#fffaf0; box-shadow:0 0 3px #3b200c80; transform:scaleX(0); transform-origin:left; transition:transform .9s .7s cubic-bezier(.7,0,.2,1); }
+  .note.r i { transform-origin:right; }
+  .note b { opacity:0; transition:opacity .6s 1.2s; }
+  .in .note i { transform:scaleX(1); } .in .note b { opacity:1; }
+
+  .hero { left:63.5%; top:19vh; }
+  .hero h2 { font-size:clamp(52px,7vw,132px); }
+  .hero p { margin:26px 0; }
+  .wake { left:var(--pad); top:23vh; }
+  .spec { right:var(--pad); top:30vh; width:min(23vw,300px); }
+  .bloomT { left:var(--pad); bottom:7vh; }
+  .steps { left:var(--pad); top:19vh; width:min(21vw,270px); }
+  .roast { left:57%; top:33vh; }
+  .roast h2 { font-size:clamp(46px,5.6vw,104px); margin-bottom:30px; }
+
+  .progress { position:fixed; right:calc(var(--pad) + 19px); bottom:100px; z-index:4; display:flex; flex-direction:column; gap:8px; align-items:center; }
+  .progress i { width:2px; height:26px; background:#2a1b1226; overflow:hidden; }
+  .progress i::after { content:''; display:block; height:100%; background:var(--ink); transform:scaleY(var(--f,0)); transform-origin:top; }
+  .vinyl { position:fixed; right:var(--pad); bottom:30px; width:40px; height:40px; border-radius:50%; border:0; cursor:pointer; z-index:5; box-shadow:0 0 0 3px #f4ecdf;
+    background:radial-gradient(circle,#f1e9dc 0 4px,#2a1b12 5px 10px,#4a372b 11px,#2a1b12 12px); }
+  .vinyl::after { content:''; position:absolute; top:0; right:0; width:8px; height:8px; border-radius:50%; background:#c8452f; }
+  .vinyl.on { animation:spin 2.4s linear infinite; }
+  .vinyl.on::after { background:#5c8a52; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  @media (max-width:760px) {
+    header { padding:16px 20px; } nav, .right .u { display:none; }
+    h2 { font-size:14vw; }
+    .hero { left:20px; top:57vh; } .hero h2 { font-size:12vw; } .hero p { display:none; } .hero .btn { margin-top:18px; }
+    .note { font-size:12px; } .note i { width:24px; } .note.low { top:45vh !important; }
+    .wake { left:20px; top:82px; } .spec, .steps, .progress { display:none; }
+    .bloomT { left:20px; bottom:auto; top:90px; }
+    .roast { left:20px; top:66vh; } .roast h2 { font-size:10vw; margin-bottom:12px; } .roast h3, .roast .btn { display:none; }
+    .vinyl { right:16px; bottom:16px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Animasi penyeduhan kopi"></canvas>
+
+<header>
+  <a class="logo" href="#" data-go="0">truffle<br>coffee</a>
+  <nav><a class="u" href="#" data-go="0">Home</a><a class="u" href="#" data-go="1">Our Coffee</a><a class="u" href="#" data-go="2">Brew Guide</a></nav>
+  <div class="right"><a class="u" href="#">Log in</a><a class="btn" href="#" data-go="1">Shop beans</a></div>
+</header>
+
+<section class="layer">
+  <div class="note abs" style="left:3vw;top:25vh" data-s=".16"><b>Gayo, Aceh</b><i></i></div>
+  <div class="note r abs" style="left:39vw;top:19vh" data-s=".3"><i></i><b>sangrai medium</b></div>
+  <div class="note low abs" style="left:4vw;top:74vh" data-s=".08"><b>cokelat &amp; jeruk</b><i></i></div>
+  <div class="hero abs" data-s=".12">
+    <h2><span class="line"><span>Make</span></span><span class="line"><span>time <em>taste</em></span></span><span class="line"><span>better.</span></span></h2>
+    <div class="fade"><p>Disangrai dalam jumlah kecil, dikirim selagi segar. Sisanya tinggal air panas dan sepuluh menit waktumu.</p><a class="btn" href="#" data-go="1">Find your cup <span>→</span></a></div>
+  </div>
+</section>
+
+<section class="layer">
+  <div class="wake abs" data-s=".18">
+    <h2><span class="line"><span>Wake</span></span><span class="line"><span><em>the</em></span></span><span class="line"><span>beans.</span></span></h2>
+  </div>
+  <div class="spec abs" data-s=".34"><div class="fade">
+    <h3>Dipilih satu per satu.</h3>
+    <p>Hanya ceri yang merah penuh. Dijemur pelan, disortir tangan, lalu disangrai.</p>
+    <dl class="meta"><dt>Varietas</dt><dd>Arabika</dd><dt>Proses</dt><dd>Semi-washed</dd><dt>Ketinggian</dt><dd>1.400 mdpl</dd></dl>
+    <a class="btn" href="#" data-go="2">Cara seduh <span>→</span></a>
+  </div></div>
+</section>
+
+<section class="layer">
+  <div class="steps abs" data-s=".3"><div class="fade">
+    <p>Tuang sedikit air, lalu tunggu. Gas keluar, bubuk mengembang, dan rasanya mulai terbuka.</p>
+    <dl class="meta"><dt>Kopi</dt><dd>15 g</dd><dt>Air</dt><dd>250 ml · 92°C</dd><dt>Bloom</dt><dd>30 detik</dd></dl>
+  </div></div>
+  <div class="bloomT abs" data-s=".14"><h2><span class="line"><span>Let it</span></span><span class="line"><span><em>bloom.</em></span></span></h2></div>
+</section>
+
+<section class="layer">
+  <div class="roast abs" data-s=".2">
+    <h2><span class="line"><span>Poured,</span></span><span class="line"><span><em>not rushed.</em></span></span></h2>
+    <div class="fade"><h3>Fine Roast Reserve</h3><p>Manis, asam, dan pahitnya keluar seimbang kalau diberi waktu.</p><br><a class="btn" href="#" data-go="0">Kembali ke awal <span>↑</span></a></div>
+  </div>
+</section>
+
+<div class="progress"><i></i><i></i><i></i><i></i></div>
+<button class="vinyl" id="sound" aria-label="Suara tuang" aria-pressed="false"></button>
+
+<script src="photos.js"></script>
+<script>
+const clamp = v => Math.max(0, Math.min(1, v));
+const ease = v => v * v * (3 - 2 * v);
+const rand = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- jadwal scroll (satuan: tinggi layar) ----------
+   diam di tiap adegan, lalu adegan berikutnya naik menutupinya */
+// satu geseran = satu adegan. pos 0..3 = adegan; angka di antaranya = sedang berpindah
+let pos = 0, tween = null;
+const age = [0, 0, 0, 0];                // lama tiap adegan terlihat, untuk gerak kamera
+const mod = n => ((n % 4) + 4) % 4;
+
+function go(steps) {
+  if (tween || !steps) return;
+  if (calm) { pos = mod(pos + steps); return; }
+  tween = { from: pos, to: pos + steps, start: null, time: 1.15 + .35 * (Math.abs(steps) - 1) };
+}
+
+function advance(t) {
+  if (!tween) return;
+  if (tween.start === null) tween.start = t;
+  const k = clamp((t - tween.start) / tween.time);
+  const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2;     // pelan, cepat, pelan
+  pos = tween.from + (tween.to - tween.from) * e;
+  if (k === 1) { pos = mod(tween.to); tween = null; }
+}
+
+/* ---------- shader: gerakan cairan diambil dari piksel foto ---------- */
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl', { antialias: false });
+
+const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }';
+const FRAG = `
+precision highp float;
+uniform vec2 res, mouse;
+uniform float time, edge;
+uniform sampler2D texA, texB;
+uniform vec4 boxA, boxB, camA, camB;   // cam: fokus x, fokus y, zoom, efek
+uniform vec2 sizeA, sizeB;
+uniform vec3 bgA, bgB;
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1))) * 43758.5453); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+}
+float fbm(vec2 p){ return .55*noise(p) + .3*noise(p*2.1) + .15*noise(p*4.3); }
+float area(vec2 p, vec4 r, float s){    // topeng kotak berpinggir lembut
+  return smoothstep(r.x-s, r.x+s, p.x) * (1.-smoothstep(r.z-s, r.z+s, p.x))
+       * smoothstep(r.y-s, r.y+s, p.y) * (1.-smoothstep(r.w-s, r.w+s, p.y));
+}
+
+// air dari teko: membiaskan latar, makin cepat dan makin ramping saat jatuh
+vec3 water(sampler2D tex, vec2 at, vec2 size, vec3 c, float t){
+  if (at.x < 1140. || at.x > 1300. || at.y < 70. || at.y > 345.) return c;
+  float u = clamp((at.y - 76.) / 254., 0., 1.);
+  float fall = sqrt(max(at.y - 66., 0.));
+  float bump = noise(vec2(fall*1.7 - t*14., .5));
+  float cx = 1191. + 79.*pow(1.-u, 2.1) + (noise(vec2(fall*.9 - t*9., 4.)) - .5)*4.*u;
+  float hw = mix(10.5, 6., u) * (.78 + .48*bump);
+  float d = (at.x - cx) / hw;
+  float cover = (1. - smoothstep(.82, 1.12, abs(d))) * smoothstep(73., 82., at.y) * (1. - smoothstep(320., 331., at.y));
+  vec3 w = texture2D(tex, (at + vec2(-d*hw*2.2, 9.*(bump-.5))) / size).rgb;
+  w *= vec3(.97, .985, .99) * (1. - .36*smoothstep(.35, 1., abs(d)));
+  float glint = noise(vec2(fall*3.4 - t*22., d*1.5));
+  float s1 = max(0., 1. - abs(d + .4)*3.2), s2 = max(0., 1. - abs(d - .58)*5.);
+  w += vec3(.62) * (s1*s1*(.35 + glint) + s2*s2*.55*glint);
+  c = mix(c, w, cover*.96);
+  for (int i = 0; i < 10; i++) {                  // percikan di titik jatuh
+    float h = hash(vec2(float(i), 3.)), k = fract(t*(1.8 + h) + h*7.);
+    vec2 o = vec2(1191. + (hash(vec2(float(i), 8.)) - .5)*74.*k, 323. - 24.*sin(k*3.1416)*h);
+    float a = (1. - smoothstep(1.2, 2.8, length(at - o))) * (1. - k);
+    c = mix(c, vec3(.93, .87, .8), a);
+  }
+  return c;
+}
+// tuangan kopi ke latte: menutupi tuangan diam di foto, isinya terus mengalir turun
+vec3 pourLatte(vec2 at, vec3 c, float t){
+  if (abs(at.x - 704.) > 60. || at.y > 482.) return c;
+  float y = max(at.y, 0.);
+  float fall = sqrt(y + 50.);                       // makin ke bawah makin cepat
+  float bump = noise(vec2(fall*1.25 - t*10., 2.));
+  float base = mix(15.8, 9.4, smoothstep(0., 210., y));
+  float hw = base * (1.1 + .26*bump) + 5.*smoothstep(446., 464., y);
+  float cx = mix(703., 705.5, y/463.) + (noise(vec2(fall*.8 - t*6.5, 11.)) - .5)*3.5;
+  float d = (at.x - cx) / hw;
+  float cover = (1. - smoothstep(.9, 1.08, abs(d))) * (1. - smoothstep(458., 470., at.y));
+  float twist = d + (noise(vec2(fall*.7 - t*5., 7.)) - .5)*.9;
+  vec3 body = mix(vec3(.66,.31,.035), vec3(.27,.075,.008), smoothstep(-.1, .85, abs(twist + .12)));
+  float vein = noise(vec2(twist*3.2, fall*1.6 - t*13.));
+  body = mix(body, vec3(.17,.04,.004), smoothstep(.52,.82,vein)*.75);
+  body += vec3(.2,.1,.015) * smoothstep(.6,.9, noise(vec2(twist*2.3 + 5., fall*2.3 - t*18.)));
+  float s1 = max(0., 1. - abs(d + .52)*4.5), s2 = max(0., 1. - abs(d - .45)*3.);
+  body += vec3(.9,.68,.42) * s1*s1 * (.25 + .75*noise(vec2(fall*2.8 - t*19., 1.)));
+  body += vec3(.3,.15,.03) * s2;
+  body *= 1. - .3*smoothstep(.7, 1., abs(d));
+  c = mix(c, body, cover);
+  for (int i = 0; i < 8; i++) {                     // buih dan percikan kecil
+    float h = hash(vec2(float(i), 21.)), k = fract(t*(1.6 + h) + h*5.);
+    vec2 o = vec2(706. + (hash(vec2(float(i), 33.)) - .5)*90.*k, 464. - 20.*sin(k*3.1416)*h);
+    float a = (1. - smoothstep(1.2, 3., length(at - o))) * (1. - k);
+    c = mix(c, vec3(.93,.74,.46), a);
+  }
+  return c;
+}
+// kopi di bawah dripper: benang tipis yang putus menjadi tetesan
+vec3 coffee(vec2 at, vec3 c, float t){
+  if (abs(at.x - 1189.) > 20. || at.y < 630. || at.y > 862.) return c;
+  float u = clamp((at.y - 634.) / 118., 0., 1.);
+  float hw = mix(6.4, 1.6, u) * (.82 + .42*noise(vec2(sqrt(at.y - 625.)*3. - t*13., 9.)));
+  float d = (at.x - 1189.) / hw;
+  float cover = (1. - smoothstep(.75, 1.15, abs(d))) * smoothstep(632., 640., at.y) * (1. - smoothstep(736., 756., at.y));
+  float shine = max(0., 1. - abs(d + .3)*2.6);
+  for (int i = 0; i < 5; i++) {
+    float k = fract(t*1.7 + float(i)*.2);
+    float rad = 5. - 1.3*k;
+    vec2 p = (at - vec2(1189., 740. + k*k*114.)) / vec2(rad, rad*(1.15 + k*1.1));
+    float a = 1. - smoothstep(.78, 1.12, length(p));
+    if (a > cover) { cover = a; d = p.x; shine = max(0., 1. - length(p - vec2(-.32, -.35))*2.4); }
+  }
+  vec3 body = mix(vec3(.62, .34, .07), vec3(.23, .09, .01), smoothstep(.1, 1., abs(d)));
+  return mix(c, body + vec3(.75, .55, .3)*shine, cover*.95);
+}
+
+vec3 scene(sampler2D tex, vec2 p, vec4 box, vec4 cam, vec2 size, vec3 bg){
+  vec2 local = (p - box.xy) / box.zw;
+  if (local.x < 0. || local.x > 1. || local.y < 0. || local.y > 1.) return bg;
+  vec2 view = box.zw * res;
+  float s = max(view.x / size.x, view.y / size.y);
+  vec2 at = (local * view - (view - size*s) * cam.xy) / s;       // piksel foto
+  vec2 mid = (view*.5 - (view - size*s) * cam.xy) / s;
+  at = mid + (at - mid) / cam.z + mouse * 7.;
+  float t = time;
+  int fx = int(cam.w + .5);
+  vec2 q = at;
+
+  if (fx == 0) {                       // latte
+    float cup = length((at - vec2(700.,665.)) / vec2(372.,385.));
+    float marble = smoothstep(1.0, 1.35, cup);
+    if (at.y < 480.) marble *= smoothstep(26., 90., abs(at.x - 704.));   // foto di sekitar tuangan tetap diam
+    q += marble * 15. * (vec2(fbm(at*.006 + t*.09), fbm(at*.006 + 7.3 - t*.07)) - .5);
+    vec2 d = (at - vec2(706.,466.)) / vec2(1.,.55);
+    float r = length(d);
+    q += normalize(d + .001) * sin(r*.11 - t*8.) * 3.5 * exp(-r*.012) * smoothstep(8.,30.,r);
+  }
+  if (fx == 2) {                       // seduh V60
+    vec2 d = (at - vec2(1190.,856.)) / vec2(1.,.24);
+    float r = length(d);
+    q.y += sin(r*.09 - t*6.) * 2.6 * (1. - smoothstep(60.,185.,r));
+  }
+  if (fx == 3) {                       // tuangan
+    float splash = area(at, vec4(430.,150.,940.,1100.), 40.);
+    q.x += splash * 11. * (fbm(vec2(at.x*.012, at.y*.012 - t*2.6)) - .5);
+    q.y += splash *  8. * (fbm(vec2(at.x*.015 + 4., at.y*.015 - t*3.1)) - .5);
+  }
+
+  vec3 c = texture2D(tex, clamp(q / size, .001, .999)).rgb;
+
+  if (fx == 0) c = pourLatte(at, c, t);
+  if (fx == 2) {
+    c = water(tex, at, size, c, t);
+    c = coffee(at, c, t);
+  }
+  if (fx == 2) {                       // uap
+    vec2 v = vec2((at.x - 1180. - 30.*sin(at.y*.012 + t*.7)) / 120., (at.y - 140.) / 170.);
+    float n = fbm(vec2(at.x*.016 + noise(vec2(at.y*.01, t*.3))*2., at.y*.009 + t*.55));
+    float a = smoothstep(.47,.82,n) * (1.-smoothstep(.35,1.,length(v)));
+    c = mix(c, vec3(1.,.985,.96), a * .55);
+  }
+  if (box.y > .01) c = mix(bg, c, smoothstep(0., fx == 1 ? .025 : .14, local.y));
+  return c;
+}
+
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) / res;
+  vec3 c;
+  if (p.y < edge) {
+    c = scene(texA, p + vec2(0., (1.-edge)*.28), boxA, camA, sizeA, bgA);
+    c *= 1. - .22 * smoothstep(.09, 0., edge - p.y) * step(edge, .999);   // bayangan tepi
+  } else {
+    c = scene(texB, p - vec2(0., edge*.42), boxB, camB, sizeB, bgB);
+  }
+  c *= 1. - .09 * dot(p-.5, p-.5);
+  c += (hash(gl_FragCoord.xy + fract(time)*91.) - .5) * .028;             // grain film
+  gl_FragColor = vec4(c, 1.);
+}`;
+
+let U = {};
+function initGL() {
+  const prog = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh));
+    gl.attachShader(prog, sh);
+  }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  for (const n of ['res','mouse','time','edge','texA','texB','boxA','boxB','camA','camB','sizeA','sizeB','bgA','bgB'])
+    U[n] = gl.getUniformLocation(prog, n);
+  gl.uniform1i(U.texA, 0); gl.uniform1i(U.texB, 1);
+}
+function texture(source) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]])
+    gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  return tex;
+}
+
+/* ---------- biji kopi: dipotong dari foto asli, latarnya dibersihkan ---------- */
+const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+let beanStage, beanCtx, plate, front, halves = [], seeds = [], shaded = [];
+
+// potong objek dari latar krem (warna mirip latar jadi transparan)
+function cut(img, bgAt, x, y, w, h, shape) {
+  const cv = make(w, h), c = cv.getContext('2d');
+  c.translate(-x, -y); c.beginPath(); shape(c); c.clip(); c.drawImage(img, 0, 0);
+  const data = c.getImageData(0, 0, w, h), d = data.data;
+  for (let j = 0; j < h; j++) {
+    const [r, g, b] = bgAt(y + j);
+    for (let i = 0; i < w; i++) {
+      const k = (j * w + i) * 4;
+      const dist = Math.hypot(d[k] - r, d[k+1] - g, d[k+2] - b);
+      d[k+3] *= ease(clamp((dist - 16) / 34));
+    }
+  }
+  c.putImageData(data, 0, 0);
+  return cv;
+}
+
+function prepareBeans(img) {
+  beanStage = make(1920, 1080); beanCtx = beanStage.getContext('2d');
+  plate = make(1920, 1080);
+  const c = plate.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0);
+  const all = c.getImageData(0, 0, 1920, 1080), d = all.data;
+  const src = new Uint8ClampedArray(d);
+  const px = (x, y, ch) => src[(y * 1920 + x) * 4 + ch];
+  const avg = (x0, y) => [0,1,2].map(ch => { let t = 0; for (let i = 0; i < 8; i++) t += px(x0 + i, y, ch); return t / 8; });
+  const backdrop = (x, y, xa, xb) => {                  // warna latar di titik (x,y)
+    const a = avg(xa, y), b = avg(xb, y), m = (x - xa) / (xb - xa);
+    return a.map((v, i) => v + (b[i] - v) * m);
+  };
+  const put = (x, y, rgb) => { const k = (y * 1920 + x) * 4, n = (rand(x * 13 + y * 7919) - .5) * 3; for (let ch = 0; ch < 3; ch++) d[k+ch] = rgb[ch] + n; };
+
+  // 1) hapus biji raksasa dan biji yang melayang di atas gelas
+  const rows = [];
+  for (let y = 0; y < 698; y++) {
+    rows[y] = backdrop(956, y, 734, 1178);
+    for (let x = 742; x < 1178; x++) put(x, y, backdrop(x, y, 734, 1178));
+  }
+  // 2) bibir gelas: tutup bagian tengah yang terhalang biji
+  for (let y = 698; y < 732; y++)
+    for (let x = 884; x < 1052; x++) put(x, y, [0,1,2].map(ch => px(880, y, ch)));
+  // 3) kosongkan isi gelas: latar + pantulan kaca dari bagian gelas yang bersih
+  const tint = [];
+  for (let x = 806; x < 1122; x++) {
+    tint[x] = [0,1,2].map(ch => { let t = 0; for (let y = 752; y < 768; y++) t += px(x, y, ch) - backdrop(x, y, 690, 1160)[ch]; return t / 16; });
+  }
+  for (let x = 876; x < 1050; x++) tint[x] = tint[875].map((v, i) => v + (tint[1050][i] - v) * (x - 875) / 175);
+  const inside = [];
+  for (const [y0, y1] of [[732, 872], [934, 1024]]) {
+    for (let y = y0; y < y1; y++) {
+      const inset = Math.max(0, y - 984) * 1.1;
+      for (let x = Math.round(812 + inset); x < 1116 - inset; x++) {
+        put(x, y, backdrop(x, y, 690, 1160).map((v, i) => v + tint[x][i]));
+        inside.push([x, y]);
+      }
+    }
+  }
+  c.putImageData(all, 0, 0);
+  c.strokeStyle = 'rgba(120,100,80,.38)'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(808, 960); c.quadraticCurveTo(812, 1026, 870, 1028); c.lineTo(1056, 1028); c.quadraticCurveTo(1114, 1026, 1120, 960); c.stroke();
+  c.beginPath(); c.ellipse(964, 1010, 142, 16, 0, 0, Math.PI); c.stroke();
+
+  // lapisan depan kaca (pantulan, bibir, pita logam) yang menutupi biji di dalam
+  front = make(1920, 1080);
+  const f = front.getContext('2d');
+  const shine = f.createImageData(1920, 1080);
+  for (const [x, y] of inside) {
+    const light = (tint[x][0] + tint[x][1] + tint[x][2]) / 3, k = (y * 1920 + x) * 4;
+    const white = light > 3;
+    shine.data[k] = shine.data[k+1] = shine.data[k+2] = white ? 255 : 90;
+    shine.data[k+3] = Math.min(150, Math.max(0, white ? (light - 3) * 6 : (-light - 14) * 3));
+  }
+  f.putImageData(shine, 0, 0);
+  f.globalAlpha = .5; f.drawImage(plate, 800, 714, 326, 18, 800, 714, 326, 18); f.globalAlpha = 1;
+  f.drawImage(img, 808, 872, 320, 63, 808, 872, 320, 63);
+
+  const bgAt = y => rows[Math.max(0, Math.min(697, y))];
+  const poly = pts => ctx => { pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
+  halves = [
+    [[750,190],[755,80],[800,25],[872,18],[886,70],[936,194],[914,208],[946,296],[922,344],[862,332],[790,270]],
+    [[1170,190],[1164,80],[1118,25],[1046,18],[1034,70],[984,194],[1006,208],[974,296],[998,344],[1058,332],[1128,270]]
+  ].map(p => cut(img, bgAt, 745, 0, 430, 360, poly(p)));
+
+  seeds = [[893,410,22,27],[1025,430,21,26],[890,571,22,27],[1016,538,25,24],[920,605,25,24],[1009,608,25,23],[973,573,26,24]]
+    .map(([x, y, rx, ry]) => cut(img, bgAt, x-rx, y-ry, rx*2, ry*2, ctx => ctx.ellipse(x, y, rx, ry, 0, 0, 7)));
+  shaded = seeds.map(seed => {                          // biji lapisan belakang lebih gelap
+    const cv = make(seed.width, seed.height), g = cv.getContext('2d');
+    g.drawImage(seed, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(30,14,4,.42)'; g.fillRect(0, 0, cv.width, cv.height);
+    return cv;
+  });
+  [seeds, shaded] = [seeds, shaded].map(set => set.map(seed => {   // bayangan antar biji
+    const cv = make(seed.width + 14, seed.height + 14), g = cv.getContext('2d');
+    g.shadowColor = 'rgba(25,10,2,.55)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
+    g.drawImage(seed, 7, 7);
+    return cv;
+  }));
+  beanCtx.drawImage(plate, 0, 0);                       // latar penuh sekali; setelahnya hanya area gelas
+  resetPour();
+}
+
+/* ---------- fisika: tiap biji jatuh, bertabrakan, lalu menumpuk ---------- */
+const TOTAL = 164, R = 16, STEP = 1 / 120;
+let beans = [], pourTime = 0, spawned = 0, backlog = 0, lastDraw = 0;
+
+function resetPour() { beans = []; pourTime = 0; spawned = 0; backlog = 0; }
+
+function step() {
+  pourTime += STEP;
+  while (spawned < TOTAL && pourTime > .45 + spawned * .027) {
+    const i = spawned++, layer = i % 2;                 // 0 = belakang, 1 = depan
+    const x = 956 + (rand(i) - .5) * 50, y = 292 + rand(i + 3) * 18;
+    beans.push({ x, y, px: x - (rand(i + 5) - .5) * .45, py: y - 2.2, layer, kind: i % 7,
+                 a: rand(i + 9) * 6.3, w: (rand(i + 11) - .5) * 9, r: R * (.94 + rand(i + 13) * .14), hit: false });
+  }
+  for (const b of beans) {
+    const vx = (b.x - b.px) * .998, vy = (b.y - b.py) * .998;
+    b.px = b.x; b.py = b.y;
+    b.x += vx; b.y += vy + 2100 * STEP * STEP;
+    b.a += b.w * STEP; b.hit = false;
+  }
+  for (let it = 0; it < 4; it++) {
+    for (let i = 0; i < beans.length; i++) {
+      const a = beans[i];
+      for (let j = i + 1; j < beans.length; j++) {
+        const b = beans[j];
+        if (a.layer !== b.layer || a.y < 640 || b.y < 640) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r, q = dx * dx + dy * dy;
+        if (q >= min * min || q === 0) continue;
+        const d = Math.sqrt(q), push = (min - d) / d * .46;
+        a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push;
+        a.hit = b.hit = true;
+      }
+      if (a.y > 705) {                                  // dinding dan dasar gelas
+        const floor = a.layer ? 1010 : 990, inset = Math.max(0, a.y - 950) * .5;
+        const left = 812 + inset + a.r, right = 1114 - inset - a.r;
+        if (a.x < left)  { a.x = left;  a.hit = true; }
+        if (a.x > right) { a.x = right; a.hit = true; }
+        if (a.y > floor) { a.y = floor; a.hit = true; }
+      }
+    }
+  }
+  for (const b of beans) {
+    if (!b.hit) continue;
+    b.px += (b.x - b.px) * .09; b.py += (b.y - b.py) * .09;       // gesekan: biji cepat diam
+    b.w = b.w * .9 + (b.x - b.px) * .25;
+    if (Math.hypot(b.x - b.px, b.y - b.py) < .12) { b.px = b.x; b.py = b.y; b.w = 0; }
+  }
+}
+
+function drawBeans(t, playing) {          // true kalau gambarnya berubah
+  const gap = t - lastDraw; lastDraw = t;
+  if (gap > .6) resetPour();                            // adegan ditinggalkan: gelas kosong lagi
+  if (playing && pourTime < 9) {
+    backlog += Math.min(gap, .05);
+    while (backlog >= STEP) { step(); backlog -= STEP; }
+  }
+  if (pourTime === drawnAt) return false;
+  renderBeans();
+  return true;
+}
+let drawnAt = -1, patch;
+
+function renderBeans() {
+  const c = beanCtx;
+  drawnAt = pourTime;
+  c.drawImage(plate, 740, 0, 440, 1040, 740, 0, 440, 1040);
+  for (const layer of [0, 1]) {
+    for (const b of beans) {
+      if (b.layer !== layer) continue;
+      const sprite = (layer ? seeds : shaded)[b.kind];
+      c.save(); c.translate(b.x, b.y); c.rotate(b.a);
+      const k = b.r / 19.5, w = sprite.width * k, h = sprite.height * k;
+      c.drawImage(sprite, -w / 2, -h / 2, w, h);
+      c.restore();
+    }
+  }
+  c.drawImage(front, 740, 0, 440, 1040, 740, 0, 440, 1040);
+
+  const open = ease(clamp((pourTime - .1) / .8)) * (1 - ease(clamp((pourTime - 5.1) / .9)));   // menutup lagi setelah penuh
+  // tumpukan biji di mulut belahan
+  [[956,236,0],[938,262,1],[974,260,2],[956,278,3],[932,290,4],[981,288,5],[950,304,6],[968,310,1],[956,255,4],[956,322,2]].forEach(([x, y, k], i) => {
+    const sprite = (i % 3 ? seeds : shaded)[k];
+    c.save(); c.translate(x, y); c.rotate(i * 1.9); c.globalAlpha = open;
+    c.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+    c.restore();
+  });
+  halves.forEach((half, i) => {
+    const dir = i ? -1 : 1;
+    c.save();
+    c.translate(956, 335); c.rotate(dir * (1 - open) * .272); c.translate(-956, -335);
+    c.drawImage(half, 745, 0);
+    c.restore();
+  });
+}
+
+/* ---------- foto V60: hapus air diam, nanti diganti air yang mengalir ---------- */
+function cleanV60(img) {
+  const cv = make(img.width, img.height), c = cv.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0);
+  const all = c.getImageData(0, 0, cv.width, cv.height), d = all.data, src = new Uint8ClampedArray(d);
+  const fill = (y, x0, x1) => {
+    const side = (x, ch) => (src[(y*cv.width + x)*4+ch] + src[(y*cv.width + x+1)*4+ch] + src[(y*cv.width + x+2)*4+ch]) / 3;
+    for (let x = x0; x < x1; x++) {
+      const m = (x - x0) / (x1 - x0), n = (rand(x * 17 + y * 311) - .5) * 5;
+      const edge = Math.min(1, (x - x0) / 5, (x1 - x) / 5);
+      for (let ch = 0; ch < 3; ch++) {
+        const k = (y*cv.width + x)*4 + ch, v = side(x0 - 3, ch) * (1 - m) + side(x1, ch) * m + n;
+        d[k] = src[k] + (v - src[k]) * edge;
+      }
+    }
+  };
+  for (let y = 84; y < 330; y++) {
+    const cx = Math.round(1191 + 79 * Math.pow(1 - (y - 76) / 254, 2.1));
+    fill(y, cx - 23, cx + 23);
+  }
+  for (let y = 638; y < 850; y++) fill(y, 1174, 1207);
+  c.putImageData(all, 0, 0);
+  return cv;
+}
+
+/* ---------- muat foto ---------- */
+const NAMES = ['latte', 'beans', 'v60', 'pour'];
+const photos = {};
+let ready = false, bgs;
+
+Promise.all(NAMES.map(n => new Promise((ok, no) => {
+  const img = photos[n] = new Image();
+  img.onload = ok; img.onerror = no; img.src = PHOTOS[n];
+}))).then(() => {
+  initGL();
+  const probe = make(1, 1).getContext('2d', { willReadFrequently: true });
+  bgs = NAMES.map((n, i) => {
+    if (!i) return [.937, .902, .843];
+    probe.drawImage(photos[n], n === 'pour' ? 1400 : 330, 120, 1, 1, 0, 0, 1, 1);
+    return [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255);
+  });
+  prepareBeans(photos.beans);
+  renderBeans();
+  photos.v60 = cleanV60(photos.v60);
+  photos.tex = NAMES.map(n => texture(n === 'beans' ? beanStage : photos[n]));
+  ready = true;
+});
+
+/* ---------- tata letak foto per layar ---------- */
+function layout(i) {
+  const m = innerWidth <= 760;
+  return [
+    m ? { box:[0,0,1,.55], focus:[.55,.4] } : { box:[0,0,.58,1], focus:[.55,.45] },
+    m ? { box:[0,.27,1,.73], focus:[.5,1] }  : { box:[0,0,1,1], focus:[.5,0] },
+    m ? { box:[0,.28,1,.72], focus:[.74,1] } : { box:[0,0,1,1], focus:[.7,.3] },
+    m ? { box:[0,0,1,.64], focus:[.2,0] }    : { box:[0,0,1,1], focus:[.2,0] }
+  ][i];
+}
+
+function bind(slot, i, t, playing) {
+  const unit = gl['TEXTURE' + slot], key = slot ? 'B' : 'A';
+  gl.activeTexture(unit);
+  gl.bindTexture(gl.TEXTURE_2D, photos.tex[i]);
+  const q = 1 - Math.exp(-age[i] / 5);
+  if (i === 1 && drawBeans(t, playing)) {
+    patch = patch || make(440, 1040);
+    patch.getContext('2d').drawImage(beanStage, 740, 0, 440, 1040, 0, 0, 440, 1040);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 740, 0, gl.RGBA, gl.UNSIGNED_BYTE, patch);
+  }
+  const { box, focus } = layout(i);
+  const zoom = [1.02 + q * .09, 1.0 + q * .035, 1.01 + q * .08, 1.01 + q * .06][i];   // kamera maju pelan
+  const img = i === 1 ? beanStage : photos[NAMES[i]];
+  gl.uniform4fv(U['box' + key], box);
+  gl.uniform4f(U['cam' + key], focus[0], focus[1], zoom, i);
+  gl.uniform2f(U['size' + key], img.width, img.height);
+  gl.uniform3fv(U['bg' + key], bgs[i]);
+}
+
+/* ---------- loop utama ---------- */
+const layers = [...document.querySelectorAll('.layer')];
+const bars = [...document.querySelectorAll('.progress i')];
+const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener('pointermove', e => { mouse.tx = e.clientX / innerWidth - .5; mouse.ty = e.clientY / innerHeight - .5; });
+
+let last = 0, lastVeil;
+
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const t = ms / 1000, h = innerHeight;
+  const dt = Math.min(.1, (ms - last) / 1000); last = ms;
+  advance(t);
+  const base = Math.floor(pos), a = mod(base), b = mod(base + 1), tr = pos - base;
+  for (let i = 0; i < 4; i++) age[i] = i === a || (i === b && tr > 0) ? age[i] + dt : 0;
+
+  mouse.x += (mouse.tx - mouse.x) * .05; mouse.y += (mouse.ty - mouse.y) * .05;
+
+  if (ready) {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.4e6 / (innerWidth * h)));   // ringan di layar Retina
+    const W = Math.round(innerWidth * dpr), H = Math.round(h * dpr);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); }
+    gl.uniform2f(U.res, W, H);
+    gl.uniform2f(U.mouse, mouse.x, mouse.y);
+    gl.uniform1f(U.time, calm ? 0 : t);
+    gl.uniform1f(U.edge, 1 - tr);
+    bind(0, a, t, tr < .6);
+    if (tr > 0) bind(1, b, t, tr > .55);     // adegan berikutnya hanya saat mulai terlihat
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // teks ikut terpotong oleh tepi adegan dan bergerak beda kecepatan
+  layers.forEach((layer, i) => {
+    const out = i === a, coming = i === b && tr > 0;
+    layer.style.visibility = out || coming ? 'visible' : 'hidden';
+    if (!out && !coming) { layer.classList.remove('in'); return; }
+    layer.style.clipPath = out ? `inset(0 0 ${tr * h}px 0)` : `inset(${(1 - tr) * h}px 0 0 0)`;
+    if ((out && tr < .75) || (coming && tr > .45)) layer.classList.add('in');
+    for (const el of layer.querySelectorAll('[data-s]')) {
+      const k = +el.dataset.s;
+      const y = (out ? -tr * h * (.25 + k) : (1 - tr) * h * k * 1.6);
+      el.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+    }
+  });
+
+  bars.forEach((bar, i) => {
+    const f = clamp(pos < 3 ? pos + 1 - i : i === 0 ? pos - 3 : 4 - pos).toFixed(3);
+    if (bar.f !== f) bar.style.setProperty('--f', bar.f = f);
+  });
+  const veil = ((a === 3 ? 1 - tr : b === 3 ? tr : 0) * .65).toFixed(3);
+  if (veil !== lastVeil) document.documentElement.style.setProperty('--veil', lastVeil = veil);
+
+  if (gain) gain.gain.setTargetAtTime(soundOn ? [.06, .015, .08, .09][tr > .5 ? b : a] : 0, audio.currentTime, .2);
+}
+
+document.querySelectorAll('[data-go]').forEach(link => link.addEventListener('click', e => {
+  e.preventDefault();
+  if (!tween) go(+link.dataset.go - mod(Math.round(pos)));
+}));
+
+// trackpad mengirim sisa momentum panjang: hanya geseran baru yang dihitung
+let lastWheel = -1e9, lastSize = 0, armed = true;
+addEventListener('wheel', e => {
+  if (e.ctrlKey) return;                          // cubit untuk zoom tetap jalan
+  e.preventDefault();
+  const now = performance.now(), size = Math.abs(e.deltaY);
+  if (!tween && (now - lastWheel > 180 || size > lastSize * 1.6 + 12)) armed = true;
+  lastWheel = now; lastSize = size;
+  if (armed && !tween && size > 3 && size >= Math.abs(e.deltaX)) { armed = false; go(Math.sign(e.deltaY)); }
+}, { passive: false });
+
+let touchY = null;
+addEventListener('touchstart', e => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+addEventListener('touchmove', e => {
+  if (touchY === null || e.touches.length !== 1) return;
+  const dy = touchY - e.touches[0].clientY;
+  if (Math.abs(dy) > 36) { go(Math.sign(dy)); touchY = null; }
+}, { passive: true });
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || (e.key === ' ' && e.target.closest('button, a'))) return;
+  const step = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key];
+  if (step) { e.preventDefault(); go(step); }
+});
+
+// suara tuang dibuat langsung di browser, tanpa file audio
+let audio, gain, soundOn = false;
+const button = document.getElementById('sound');
+button.onclick = () => {
+  if (!audio) {
+    audio = new AudioContext();
+    const buf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = audio.createBufferSource(), filter = audio.createBiquadFilter();
+    src.buffer = buf; src.loop = true;
+    filter.type = 'bandpass'; filter.frequency.value = 1100; filter.Q.value = .8;
+    gain = audio.createGain(); gain.gain.value = 0;
+    src.connect(filter).connect(gain).connect(audio.destination);
+    src.start();
+  }
+  soundOn = !soundOn;
+  audio.resume();
+  button.classList.toggle('on', soundOn);
+  button.setAttribute('aria-pressed', soundOn);
+};
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
